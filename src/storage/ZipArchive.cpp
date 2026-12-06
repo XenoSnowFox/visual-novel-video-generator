@@ -22,7 +22,7 @@ ZipArchiveError ZipArchive::create(bool aOverwriteExisting) {
     return ZipArchiveError::ARCHIVE_ALREADY_EXISTS;
   }
 
-  struct zip_t *zip =
+  struct ::zip_t *zip =
       zip_open(this->mPath.string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL,
                ZipArchiveMode::WRITE);
   if (!zip) {
@@ -41,7 +41,7 @@ ZipArchiveError ZipArchive::writeEntry(const std::string &arEntryKey,
     return ZipArchiveError::LOCK_ACQUISITION_FAILED;
   }
 
-  struct zip_t *zip =
+  struct ::zip_t *zip =
       zip_open(this->mPath.string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL,
                ZipArchiveMode::APPEND);
   if (!zip) {
@@ -74,7 +74,7 @@ ZipArchiveError ZipArchive::readEntry(const std::string &arEntryKey,
     return ZipArchiveError::LOCK_ACQUISITION_FAILED;
   }
 
-  struct zip_t *zip =
+  struct ::zip_t *zip =
       zip_open(this->mPath.string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL,
                ZipArchiveMode::READ);
   if (!zip) {
@@ -115,8 +115,8 @@ ZipArchiveError ZipArchive::deleteEntry(const std::string &arEntryKey) {
     return ZipArchiveError::LOCK_ACQUISITION_FAILED;
   }
 
-  struct zip_t *zip = zip_open(this->mPath.string().c_str(),
-                               ZIP_DEFAULT_COMPRESSION_LEVEL, 'd');
+  struct ::zip_t *zip = zip_open(this->mPath.string().c_str(),
+                                 ZIP_DEFAULT_COMPRESSION_LEVEL, 'd');
   if (!zip) {
     return ZipArchiveError::UNKNOWN;
   }

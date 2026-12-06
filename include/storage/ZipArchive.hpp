@@ -4,6 +4,14 @@
 #include <filesystem>
 #include <string>
 
+/**
+ * @brief Opaque ZIP archive handle provided by kuba--/zip.
+ *
+ * The type remains incomplete in this header and is accessed only through
+ * pointers.
+ */
+struct zip_t;
+
 namespace vnvg::storage {
 
 /**
@@ -202,7 +210,7 @@ class ZipArchive2 {
 public:
 protected:
   /**
-   * @brief Opens a ZIP archive and retains its handle for the object's
+   * @brief Opens a ZIP archive and retains its handle for the object'sB
    * lifetime.
    *
    * The archive remains open until this object is destroyed. Opening uses the
@@ -223,7 +231,7 @@ protected:
   ~ZipArchive2();
 
 private:
-  ::zip_t *mpHandle = nullptr;
+  struct ::zip_t *mpHandle = nullptr;
 };
 
 } // namespace vnvg::storage
