@@ -6,10 +6,12 @@
 #include <string_view>
 #include <utility>
 
+#include "project/ProjectName.hpp"
+
 namespace {
 constexpr std::string_view kManifestSignature = "VNVG";
 constexpr std::uint16_t kManifestVersion = 1;
-constexpr std::size_t kMaximumProjectNameLength = 200;
+
 } // namespace
 
 namespace vnvg::project {
@@ -50,17 +52,13 @@ ProjectManifest::ProjectManifest(std::istream &arInputStream) {
 }
 
 void ProjectManifest::setProjectName(std::string aProjectName) {
-  if (aProjectName.size() > kMaximumProjectNameLength) {
-    throw std::length_error("project name exceeds 200 bytes");
-  }
-
-  this->mProjectName = std::move(aProjectName);
+  *this->mProjectName = aProjectName;
 }
 
 std::ostream &operator<<(std::ostream &arOutputStream,
                          const ProjectManifest &arManifest) {
   const auto projectNameLength =
-      static_cast<unsigned char>(arManifest.mProjectName.size());
+      static_cast<unsigned char>(arManifest.mProjectName->str().size());
 
   arOutputStream.write(kManifestSignature.data(),
                        static_cast<std::streamsize>(kManifestSignature.size()));
@@ -68,7 +66,7 @@ std::ostream &operator<<(std::ostream &arOutputStream,
                        static_cast<std::streamsize>(sizeof(kManifestVersion)));
   arOutputStream.write(reinterpret_cast<const char *>(&projectNameLength),
                        static_cast<std::streamsize>(sizeof(projectNameLength)));
-  arOutputStream.write(arManifest.mProjectName.data(),
+  arOutputStream.write(arManifest.mProjectName->str().data(),
                        static_cast<std::streamsize>(projectNameLength));
 
   return arOutputStream;

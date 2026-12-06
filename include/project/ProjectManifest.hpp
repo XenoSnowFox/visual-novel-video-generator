@@ -1,9 +1,13 @@
 #pragma once
 
 #include <iostream>
+#include <memory>
 #include <string>
 
+#include "project/ProjectName.hpp"
+
 namespace vnvg::project {
+
 /**
  * @brief Stores the metadata encoded in a project manifest.
  *
@@ -44,7 +48,8 @@ public:
    *
    * @return A read-only reference to the project name.
    */
-  inline const std::string &getProjectName() const {
+  inline const std::shared_ptr<vnvg::project::ProjectName> &
+  getProjectName() const {
     return this->mProjectName;
   }
 
@@ -64,6 +69,7 @@ private:
    *
    * The encoded form permits no more than 200 bytes.
    */
-  std::string mProjectName = "Untitled Project";
+  std::shared_ptr<vnvg::project::ProjectName> mProjectName =
+      std::make_shared<vnvg::project::ProjectName>();
 };
 } // namespace vnvg::project
