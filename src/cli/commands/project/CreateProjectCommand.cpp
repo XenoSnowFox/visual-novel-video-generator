@@ -12,7 +12,8 @@
 namespace vnvg::cli::commands::project {
 
 CreateProjectCommand::CreateProjectCommand(ProjectCommand *apParentCommand)
-    : CommandProcessor("create", "Create a new project file.", apParentCommand) {
+    : CommandProcessor("create", "Create a new project file.",
+                       apParentCommand) {
 
   this->addPositionalArgument(std::make_shared<CommandArgument>(CommandArgument{
       .summary = "Name stored in the new project.",
