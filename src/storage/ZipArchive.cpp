@@ -1,6 +1,5 @@
 #include "storage/ZipArchive.hpp"
 #include "storage/FileLock.hpp"
-#include "zip.h"
 
 #include <stdexcept>
 

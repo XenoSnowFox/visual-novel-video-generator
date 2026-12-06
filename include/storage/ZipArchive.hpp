@@ -1,16 +1,9 @@
 #pragma once
 
+#include "zip.h"
 #include <cstddef>
 #include <filesystem>
 #include <string>
-
-/**
- * @brief Opaque ZIP archive handle provided by kuba--/zip.
- *
- * The type remains incomplete in this header and is accessed only through
- * pointers.
- */
-struct zip_t;
 
 namespace vnvg::storage {
 
