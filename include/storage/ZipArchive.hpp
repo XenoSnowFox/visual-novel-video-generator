@@ -197,4 +197,33 @@ private:
   ZipArchiveState mState = ZipArchiveState::CLOSED;
 };
 
+class ZipArchive2 {
+
+public:
+protected:
+  /**
+   * @brief Opens a ZIP archive and retains its handle for the object's
+   * lifetime.
+   *
+   * The archive remains open until this object is destroyed. Opening uses the
+   * supplied mode directly, so callers are responsible for choosing a mode
+   * compatible with the archive's intended operations.
+   *
+   * @param aPath Filesystem path of the archive to open.
+   * @param aMode Access mode passed to the ZIP backend.
+   * @throws std::runtime_error When the ZIP backend cannot open the archive.
+   */
+  ZipArchive2(const std::filesystem::path aPath, const ZipArchiveMode aMode);
+
+  /**
+   * @brief Closes the retained ZIP archive handle.
+   *
+   * No archive handle remains usable after destruction.
+   */
+  ~ZipArchive2();
+
+private:
+  ::zip_t *mpHandle = nullptr;
+};
+
 } // namespace vnvg::storage

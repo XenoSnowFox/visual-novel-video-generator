@@ -2,6 +2,8 @@
 #include "storage/FileLock.hpp"
 #include "zip.h"
 
+#include <stdexcept>
+
 namespace vnvg::storage {
 
 ZipArchive::ZipArchive(const std::filesystem::path aPath) : mPath(aPath) {}
@@ -129,5 +131,21 @@ ZipArchiveError ZipArchive::deleteEntry(const std::string &arEntryKey) {
   zip_close(zip);
   return ZipArchiveError::NONE;
 }
+
+ZipArchive2::ZipArchive2(const std::filesystem::path aPath,
+                         const ZipArchiveMode aMode) {
+
+  int errnum = 0;
+
+  this->mpHandle = zip_openwitherror(
+      aPath.string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL, aMode, &errnum);
+
+  if (!this->mpHandle) {
+    const char *err = zip_strerror(errnum);
+    throw std::runtime_error(std::string("Zip Archive Error: ") + err + ".");
+  }
+}
+
+ZipArchive2::~ZipArchive2() { zip_close(this->mpHandle); }
 
 } // namespace vnvg::storage
