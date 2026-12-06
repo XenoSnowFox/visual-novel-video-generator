@@ -1,4 +1,6 @@
+#include <exception>
 #include <filesystem>
+#include <iostream>
 #include <queue>
 #include <string>
 
@@ -26,5 +28,10 @@ int main(int argc, char *argv[]) {
   vnvg::cli::commands::RootCommand rootCommand(programExecutableName);
 
   // execute the command
-  return rootCommand.process(arguments);
+  try {
+    return rootCommand.process(arguments);
+  } catch (const std::exception &e) {
+    std::cerr << "ERROR: " << e.what() << std::endl;
+    return 1;
+  }
 }
