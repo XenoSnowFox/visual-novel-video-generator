@@ -1,7 +1,6 @@
 #pragma once
 
 #include <iostream>
-#include <memory>
 #include <string>
 
 #include "project/ProjectName.hpp"
@@ -48,8 +47,7 @@ public:
    *
    * @return A read-only reference to the project name.
    */
-  inline const std::shared_ptr<vnvg::project::ProjectName> &
-  getProjectName() const {
+  inline const vnvg::project::ProjectName &getProjectName() const {
     return this->mProjectName;
   }
 
@@ -69,7 +67,6 @@ private:
    *
    * The encoded form permits no more than 200 bytes.
    */
-  std::shared_ptr<vnvg::project::ProjectName> mProjectName =
-      std::make_shared<vnvg::project::ProjectName>();
+  vnvg::project::ProjectName mProjectName;
 };
 } // namespace vnvg::project

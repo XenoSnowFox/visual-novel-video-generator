@@ -52,13 +52,13 @@ ProjectManifest::ProjectManifest(std::istream &arInputStream) {
 }
 
 void ProjectManifest::setProjectName(std::string aProjectName) {
-  *this->mProjectName = aProjectName;
+  this->mProjectName = aProjectName;
 }
 
 std::ostream &operator<<(std::ostream &arOutputStream,
                          const ProjectManifest &arManifest) {
   const auto projectNameLength =
-      static_cast<unsigned char>(arManifest.mProjectName->str().size());
+      static_cast<unsigned char>(arManifest.mProjectName.str().size());
 
   arOutputStream.write(kManifestSignature.data(),
                        static_cast<std::streamsize>(kManifestSignature.size()));
@@ -66,7 +66,7 @@ std::ostream &operator<<(std::ostream &arOutputStream,
                        static_cast<std::streamsize>(sizeof(kManifestVersion)));
   arOutputStream.write(reinterpret_cast<const char *>(&projectNameLength),
                        static_cast<std::streamsize>(sizeof(projectNameLength)));
-  arOutputStream.write(arManifest.mProjectName->str().data(),
+  arOutputStream.write(arManifest.mProjectName.str().data(),
                        static_cast<std::streamsize>(projectNameLength));
 
   return arOutputStream;

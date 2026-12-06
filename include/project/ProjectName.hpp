@@ -199,6 +199,17 @@ public:
     return arStream << arProjectName.mProjectName;
   }
 
+  /**
+   * @brief Compares project names by their stored text.
+   *
+   * @param arLhs Left project name.
+   * @param arRhs Right project name.
+   * @return True when both project names contain identical text.
+   */
+  friend bool operator==(const ProjectName &arLhs, const ProjectName &arRhs) {
+    return arLhs.mProjectName.str() == arRhs.mProjectName.str();
+  }
+
 private:
   ProjectName &assign(std::string aProjectName) {
     // trim the string
