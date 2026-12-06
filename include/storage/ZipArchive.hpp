@@ -54,6 +54,11 @@ enum ZipArchiveError {
    * @brief The process failed to write an entry into the archive.
    */
   ENTRY_WRITE_FAILED,
+
+  /**
+   * @brief The process failed to read an entry from the archive.
+   */
+  ENTRY_READ_FAILED,
 };
 
 /**
@@ -105,7 +110,7 @@ public:
    * @return `true` when any filesystem entry exists at the archive path;
    * otherwise `false`.
    */
-  bool exists();
+  bool exists() const;
 
   /**
    * @brief Creates an empty archive without overwriting an existing path.
@@ -160,6 +165,21 @@ public:
                             arEntryValue.size());
   }
 
+  ZipArchiveError readEntry(const std::string &arEntryKey,
+                            std::stringstream &out_stream);
+
+  /**
+   * @brief Deletes an entry from an existing archive.
+   *
+   * The archive must already exist. Removal is performed while holding the
+   * archive's sidecar lock.
+   *
+   * @param arEntryKey Archive-relative key of the entry to remove.
+   * @return `NONE` after removing the entry (or if it was absent), or the
+   * applicable `ZipArchiveError`.
+   */
+  ZipArchiveError deleteEntry(const std::string &arEntryKey);
+
 private:
   /**
    * @brief Filesystem path associated with this archive.
@@ -176,4 +196,5 @@ private:
    */
   ZipArchiveState mState = ZipArchiveState::CLOSED;
 };
+
 } // namespace vnvg::storage
