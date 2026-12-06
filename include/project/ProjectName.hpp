@@ -84,6 +84,8 @@ public:
    */
   ProjectName(std::string &arProjectName) { this->assign(arProjectName); }
 
+  const std::string &str() const { return this->mProjectName; }
+
   /**
    * @brief Assigns a project name from an lvalue string.
    *
