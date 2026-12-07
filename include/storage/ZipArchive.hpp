@@ -3,6 +3,7 @@
 #include "zip.h"
 #include <cstddef>
 #include <filesystem>
+#include <memory>
 #include <string>
 
 namespace vnvg::storage {
@@ -198,7 +199,62 @@ private:
   ZipArchiveState mState = ZipArchiveState::CLOSED;
 };
 
-class ZipArchive2 {
+/**
+ * @brief Defines access to the native handle used by ZIP archive operations.
+ *
+ * Implementations own the handle and expose it only to archive behavior
+ * provided through this interface.
+ */
+class IZipArchive {
+public:
+  /**
+   * @brief Releases the interface through a virtual destructor.
+   */
+  virtual ~IZipArchive() = default;
+
+protected:
+  /**
+   * @brief Provides the native handle used by the ZIP backend.
+   *
+   * The handle remains owned by the implementation and must not be closed by
+   * callers.
+   *
+   * @return The ZIP backend handle retained by the implementation.
+   */
+  virtual inline struct ::zip_t *getFileHandle() = 0;
+};
+
+/**
+ * @brief Adds entry-reading behavior to a ZIP archive.
+ *
+ * Implementations must provide a handle opened in a mode that supports
+ * reading.
+ */
+class IReadableZipArchive : public IZipArchive {
+public:
+  /**
+   * @brief Releases the readable archive interface.
+   */
+  virtual ~IReadableZipArchive() = default;
+
+  /**
+   * @brief Reads an archive entry into a string stream.
+   *
+   * Existing stream contents and state are replaced when the entry is read
+   * successfully.
+   *
+   * @param arEntryKey Archive-relative key of the entry to read.
+   * @param out_stream Stream that receives the entry bytes and is reset to the
+   * beginning for reading.
+   * @return `NONE` after reading the entry, `ENTRY_READ_FAILED` when the entry
+   * cannot be opened or read, or `UNKNOWN` when no archive handle is
+   * available.
+   */
+  ZipArchiveError readEntry(const std::string &arEntryKey,
+                            std::stringstream &out_stream);
+};
+
+class ZipArchive2 : public IZipArchive {
 
 public:
 protected:
@@ -223,8 +279,38 @@ protected:
    */
   ~ZipArchive2();
 
+  /**
+   * @brief Returns the retained ZIP backend handle.
+   *
+   * The returned handle is owned by this object and is valid only for the
+   * object's lifetime. Callers must not close or otherwise take ownership of
+   * it.
+   *
+   * @return The currently retained ZIP archive handle.
+   */
+  inline struct ::zip_t *getFileHandle() { return this->mpHandle; }
+
 private:
   struct ::zip_t *mpHandle = nullptr;
+};
+
+/**
+ * @brief Provides read-only access to entries in a ZIP archive.
+ *
+ * The archive is opened during construction and remains open for the
+ * lifetime of the object. Write and append operations are not supported by
+ * this class.
+ */
+class ReadableZipArchive : public ZipArchive2, IReadableZipArchive {
+public:
+  /**
+   * @brief Opens a ZIP archive for reading.
+   *
+   * @param aPath Filesystem path of the existing ZIP archive to open.
+   * @throws std::runtime_error When the ZIP backend cannot open the archive.
+   */
+  explicit ReadableZipArchive(const std::filesystem::path aPath)
+      : ZipArchive2(aPath, ZipArchiveMode::READ) {}
 };
 
 } // namespace vnvg::storage

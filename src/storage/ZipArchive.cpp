@@ -147,4 +147,39 @@ ZipArchive2::ZipArchive2(const std::filesystem::path aPath,
 
 ZipArchive2::~ZipArchive2() { zip_close(this->mpHandle); }
 
+ZipArchiveError IReadableZipArchive::readEntry(const std::string &arEntryKey,
+                                               std::stringstream &out_stream) {
+  // fetch the zip file handle - it should be open in a mode we can work with
+  struct ::zip_t *zip = this->getFileHandle();
+  if (!zip) {
+    return ZipArchiveError::UNKNOWN;
+  }
+
+  if (zip_entry_open(zip, arEntryKey.c_str()) < 0) {
+    zip_close(zip);
+    return ZipArchiveError::ENTRY_READ_FAILED;
+  }
+
+  void *buf = nullptr;
+  size_t bufsize = 0;
+  ssize_t read_bytes = zip_entry_read(zip, &buf, &bufsize);
+  if (read_bytes < 0 || !buf) {
+    zip_entry_close(zip);
+    zip_close(zip);
+    return ZipArchiveError::ENTRY_READ_FAILED;
+  }
+
+  out_stream.str(std::string(static_cast<const char *>(buf),
+                             static_cast<size_t>(read_bytes)));
+  out_stream.clear();                 // Reset eofbit / failbit flags
+  out_stream.seekg(0, std::ios::beg); // Reset read pointer to the beginning
+
+  // Free heap memory allocated by zip_entry_read
+  free(buf);
+
+  zip_entry_close(zip);
+
+  return ZipArchiveError::NONE;
+}
+
 } // namespace vnvg::storage
