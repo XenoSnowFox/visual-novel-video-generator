@@ -83,6 +83,34 @@ enum ZipArchiveMode : char {
   APPEND = 'a'
 };
 
+class ZipArchiveTransaction {
+public:
+  ZipArchiveTransaction(const std::filesystem::path aPath);
+  ~ZipArchiveTransaction();
+
+private:
+  ZipArchiveError connect(const ZipArchiveMode aMode);
+  ZipArchiveError close();
+
+private:
+  /**
+   * @brief Filesystem path associated with this archive.
+   *
+   * The file is not owned or modified by this member.
+   */
+  const std::filesystem::path mPath;
+
+  /**
+   * @brief Current logical access state of the archive.
+   *
+   * The current implementation does not transition this value because
+   * operations open and close their archive handles immediately.
+   */
+  ZipArchiveState mState = ZipArchiveState::CLOSED;
+
+  struct ::zip_t *mpHandle = nullptr;
+};
+
 /**
  * @brief Provides a small abstraction for a ZIP archive path and lifecycle.
  *

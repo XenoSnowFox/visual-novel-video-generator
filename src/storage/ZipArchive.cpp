@@ -5,6 +5,68 @@
 
 namespace vnvg::storage {
 
+ZipArchiveTransaction::ZipArchiveTransaction(const std::filesystem::path aPath)
+    : mPath(aPath) {}
+
+ZipArchiveTransaction::~ZipArchiveTransaction() { this->close(); }
+
+ZipArchiveError ZipArchiveTransaction::close() {
+  if (this->mpHandle) {
+    zip_close(this->mpHandle);
+    this->mpHandle = nullptr;
+  }
+
+  this->mState = ZipArchiveState::CLOSED;
+  return ZipArchiveError::NONE;
+}
+
+ZipArchiveError ZipArchiveTransaction::connect(const ZipArchiveMode aMode) {
+
+  switch (aMode) {
+  case ZipArchiveMode::READ:
+    if (this->mState != ZipArchiveState::CLOSED) {
+      break;
+    }
+
+    this->mpHandle =
+        zip_open(this->mPath.string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL,
+                 ZipArchiveMode::READ);
+    if (!this->mpHandle) {
+      return ZipArchiveError::UNKNOWN;
+    }
+    this->mState = ZipArchiveState::READ_ONLY;
+    break;
+
+  case ZipArchiveMode::APPEND:
+    if (this->mState == ZipArchiveState::READ_WRITE) {
+      break;
+    }
+
+    this->close();
+    this->mpHandle =
+        zip_open(this->mPath.string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL,
+                 ZipArchiveMode::APPEND);
+    if (!this->mpHandle) {
+      return ZipArchiveError::UNKNOWN;
+    }
+    this->mState = ZipArchiveState::READ_WRITE;
+    break;
+
+  case ZipArchiveMode::WRITE:
+    this->close();
+    this->mpHandle =
+        zip_open(this->mPath.string().c_str(), ZIP_DEFAULT_COMPRESSION_LEVEL,
+                 ZipArchiveMode::WRITE);
+    if (!this->mpHandle) {
+      return ZipArchiveError::UNKNOWN;
+    }
+    this->mState = ZipArchiveState::READ_WRITE;
+    break;
+  }
+
+  return ZipArchiveError::NONE;
+}
+
 ZipArchive::ZipArchive(const std::filesystem::path aPath) : mPath(aPath) {}
 
 ZipArchive::~ZipArchive() {}
