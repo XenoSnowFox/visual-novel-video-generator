@@ -230,7 +230,7 @@ protected:
  * Implementations must provide a handle opened in a mode that supports
  * reading.
  */
-class IReadableZipArchive : public IZipArchive {
+class IReadableZipArchive : public virtual IZipArchive {
 public:
   /**
    * @brief Releases the readable archive interface.
@@ -254,9 +254,69 @@ public:
                             std::stringstream &out_stream);
 };
 
-class ZipArchive2 : public IZipArchive {
+class IWriteableZipArchive : public IReadableZipArchive {
+public:
+  virtual ~IWriteableZipArchive() = default;
+
+  /**
+   * @brief Appends a binary entry to the archive.
+   *
+   * The archive must already exist and be readable as a ZIP archive. The
+   * entire buffer is written in one operation while holding the archive's
+   * sidecar lock.
+   *
+   * @param arEntryKey Archive-relative key for the new entry.
+   * @param apBuffer Buffer containing the entry data.
+   * @param aSize Number of bytes to write from the buffer.
+   * @return `NONE` after writing and closing the entry, or the applicable
+   * `ZipArchiveError`.
+   */
+  ZipArchiveError writeEntry(const std::string &arEntryKey,
+                             const void *apBuffer, std::size_t aSize);
+
+  /**
+   * @brief Appends a string entry to the archive.
+   *
+   * This overload copies no data beyond the lifetime of the method call and
+   * writes the complete byte sequence held by the string.
+   *
+   * @param arEntryKey Archive-relative key for the new entry.
+   * @param arEntryValue Bytes to store in the entry.
+   * @return `NONE` after writing and closing the entry, or the applicable
+   * `ZipArchiveError`.
+   */
+  ZipArchiveError writeEntry(const std::string &arEntryKey,
+                             const std::string &arEntryValue) {
+    return this->writeEntry(arEntryKey, arEntryValue.data(),
+                            arEntryValue.size());
+  }
+
+  /**
+   * @brief Deletes an entry from an existing archive.
+   *
+   * The archive must already exist. Removal is performed while holding the
+   * archive's sidecar lock.
+   *
+   * @param arEntryKey Archive-relative key of the entry to remove.
+   * @return `NONE` after removing the entry (or if it was absent), or the
+   * applicable `ZipArchiveError`.
+   */
+  ZipArchiveError deleteEntry(const std::string &arEntryKey);
+};
+
+class ZipArchive2 : public virtual IZipArchive {
 
 public:
+  /**
+   * @brief Determines whether the archive path currently exists.
+   *
+   * @return `true` when any filesystem entry exists at the archive path;
+   * otherwise `false`.
+   */
+  static bool exists(const std::filesystem::path aPath) {
+    return std::filesystem::exists(aPath);
+  }
+
 protected:
   /**
    * @brief Opens a ZIP archive and retains its handle for the object'sB
@@ -288,7 +348,7 @@ protected:
    *
    * @return The currently retained ZIP archive handle.
    */
-  inline struct ::zip_t *getFileHandle() { return this->mpHandle; }
+  inline struct ::zip_t *getFileHandle() override { return this->mpHandle; }
 
 private:
   struct ::zip_t *mpHandle = nullptr;
@@ -301,7 +361,7 @@ private:
  * lifetime of the object. Write and append operations are not supported by
  * this class.
  */
-class ReadableZipArchive : public ZipArchive2, IReadableZipArchive {
+class ReadableZipArchive : public ZipArchive2, public IReadableZipArchive {
 public:
   /**
    * @brief Opens a ZIP archive for reading.
@@ -311,6 +371,28 @@ public:
    */
   explicit ReadableZipArchive(const std::filesystem::path aPath)
       : ZipArchive2(aPath, ZipArchiveMode::READ) {}
+  ~ReadableZipArchive() = default;
+};
+
+/**
+ * @brief Provides read-only access to entries in a ZIP archive.
+ *
+ * The archive is opened during construction and remains open for the
+ * lifetime of the object. Write and append operations are not supported by
+ * this class.
+ */
+class WriteableZipArchive : public ZipArchive2, public IWriteableZipArchive {
+public:
+  /**
+   * @brief Opens a ZIP archive for appending.
+   *
+   * @param aPath Filesystem path of the existing ZIP archive to open.
+   * @throws std::runtime_error When the ZIP backend cannot open the archive.
+   */
+  explicit WriteableZipArchive(const std::filesystem::path aPath)
+      : ZipArchive2(aPath, ZipArchiveMode::APPEND) {}
+
+  ~WriteableZipArchive() = default;
 };
 
 } // namespace vnvg::storage

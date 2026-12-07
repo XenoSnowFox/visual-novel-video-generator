@@ -4,10 +4,10 @@
 
 vnvg::project::ProjectArchive::ProjectArchive(
     const std::filesystem::path &arFilename)
-    : mZipArchive(arFilename) {}
+    : mFilename(arFilename) {}
 
 bool vnvg::project::ProjectArchive::exists() const {
-  return this->mZipArchive.exists();
+  return vnvg::storage::ZipArchive2::exists(this->mFilename);
 }
 
 vnvg::project::ProjectArchiveError
@@ -17,9 +17,12 @@ vnvg::project::ProjectArchive::editProjectManifest(
     return vnvg::project::ProjectArchiveError::FILE_DOES_NOT_EXIST;
   }
 
-  // open the zip file
+  // open the zip archive
+  vnvg::storage::WriteableZipArchive zipArchive(this->mFilename);
+
+  // read the existing entry
   std::stringstream manifestStream;
-  if (this->mZipArchive.readEntry("manifest", manifestStream) !=
+  if (zipArchive.readEntry("manifest", manifestStream) !=
       vnvg::storage::ZipArchiveError::NONE) {
     return vnvg::project::ProjectArchiveError::UNKNOWN;
   }
@@ -29,11 +32,11 @@ vnvg::project::ProjectArchive::editProjectManifest(
 
   std::ostringstream outStream(std::ios::binary);
   outStream << projectManifest;
-  if (this->mZipArchive.deleteEntry("manifest") !=
+  if (zipArchive.deleteEntry("manifest") !=
       vnvg::storage::ZipArchiveError::NONE) {
     return vnvg::project::ProjectArchiveError::UNKNOWN;
   }
-  if (this->mZipArchive.writeEntry("manifest", outStream.str()) !=
+  if (zipArchive.writeEntry("manifest", outStream.str()) !=
       vnvg::storage::ZipArchiveError::NONE) {
     return vnvg::project::ProjectArchiveError::UNKNOWN;
   }

@@ -165,7 +165,6 @@ ZipArchiveError IReadableZipArchive::readEntry(const std::string &arEntryKey,
   ssize_t read_bytes = zip_entry_read(zip, &buf, &bufsize);
   if (read_bytes < 0 || !buf) {
     zip_entry_close(zip);
-    zip_close(zip);
     return ZipArchiveError::ENTRY_READ_FAILED;
   }
 
@@ -178,6 +177,52 @@ ZipArchiveError IReadableZipArchive::readEntry(const std::string &arEntryKey,
   free(buf);
 
   zip_entry_close(zip);
+
+  return ZipArchiveError::NONE;
+}
+
+ZipArchiveError IWriteableZipArchive::writeEntry(const std::string &arEntryKey,
+                                                 const void *apBuffer,
+                                                 std::size_t aSize) {
+
+  struct ::zip_t *zip = this->getFileHandle();
+  if (!zip) {
+    return ZipArchiveError::UNKNOWN;
+  }
+
+  if (zip_entry_open(zip, arEntryKey.c_str()) < 0) {
+
+    return ZipArchiveError::ENTRY_WRITE_FAILED;
+  }
+
+  if (zip_entry_write(zip, apBuffer, aSize) < 0) {
+    zip_entry_close(zip);
+
+    return ZipArchiveError::ENTRY_WRITE_FAILED;
+  }
+
+  if (zip_entry_close(zip) < 0) {
+
+    return ZipArchiveError::ENTRY_WRITE_FAILED;
+  }
+
+  return ZipArchiveError::NONE;
+}
+
+ZipArchiveError
+IWriteableZipArchive::deleteEntry(const std::string &arEntryKey) {
+
+  struct ::zip_t *zip = this->getFileHandle();
+  if (!zip) {
+    return ZipArchiveError::UNKNOWN;
+  }
+
+  std::string entryKey = arEntryKey;
+  char *const entries[] = {entryKey.data()};
+  if (zip_entries_delete(zip, entries, 1) < 0) {
+
+    return ZipArchiveError::UNKNOWN;
+  }
 
   return ZipArchiveError::NONE;
 }
