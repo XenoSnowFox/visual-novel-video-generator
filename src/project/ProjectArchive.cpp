@@ -1,13 +1,14 @@
 #include <sstream>
 
 #include "project/ProjectArchive.hpp"
+#include "storage/ZipArchiveTransaction.hpp"
 
 vnvg::project::ProjectArchive::ProjectArchive(
     const std::filesystem::path &arFilename)
-    : mFilename(arFilename) {}
+    : mZipArchive(arFilename) {}
 
 bool vnvg::project::ProjectArchive::exists() const {
-  return vnvg::storage::ZipArchive2::exists(this->mFilename);
+  return this->mZipArchive.exists();
 }
 
 vnvg::project::ProjectArchiveError
@@ -17,27 +18,34 @@ vnvg::project::ProjectArchive::editProjectManifest(
     return vnvg::project::ProjectArchiveError::FILE_DOES_NOT_EXIST;
   }
 
-  // open the zip archive
-  vnvg::storage::WriteableZipArchive zipArchive(this->mFilename);
+  if (this->mZipArchive.transaction(
+          [arCallback](vnvg::storage::ZipArchiveTransaction &arTransaction) {
+            // read the existing entry
+            vnvg::storage::ZipArchiveError err;
+            std::stringstream manifestStream;
 
-  // read the existing entry
-  std::stringstream manifestStream;
-  if (zipArchive.readEntry("manifest", manifestStream) !=
-      vnvg::storage::ZipArchiveError::NONE) {
-    return vnvg::project::ProjectArchiveError::UNKNOWN;
-  }
+            err = arTransaction.readEntry("manifest", manifestStream);
+            if (err != vnvg::storage::ZipArchiveError::NONE) {
+              return err;
+            }
 
-  vnvg::project::ProjectManifest projectManifest(manifestStream);
-  arCallback(projectManifest);
+            vnvg::project::ProjectManifest projectManifest(manifestStream);
+            arCallback(projectManifest);
 
-  std::ostringstream outStream(std::ios::binary);
-  outStream << projectManifest;
-  if (zipArchive.deleteEntry("manifest") !=
-      vnvg::storage::ZipArchiveError::NONE) {
-    return vnvg::project::ProjectArchiveError::UNKNOWN;
-  }
-  if (zipArchive.writeEntry("manifest", outStream.str()) !=
-      vnvg::storage::ZipArchiveError::NONE) {
+            std::ostringstream outStream(std::ios::binary);
+            outStream << projectManifest;
+            err = arTransaction.deleteEntry("manifest");
+            if (err != vnvg::storage::ZipArchiveError::NONE) {
+              return err;
+            }
+
+            err = arTransaction.writeEntry("manifest", outStream.str());
+            if (err != vnvg::storage::ZipArchiveError::NONE) {
+              return err;
+            }
+
+            return vnvg::storage::ZipArchiveError::NONE;
+          }) != vnvg::storage::ZipArchiveError::NONE) {
     return vnvg::project::ProjectArchiveError::UNKNOWN;
   }
 

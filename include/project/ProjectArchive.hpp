@@ -75,9 +75,7 @@ private:
   /**
    * @brief Underlying ZIP archive backing this project file.
    */
-  // vnvg::storage::ZipArchive mZipArchive;
-
-  const std::filesystem::path mFilename;
+  vnvg::storage::ZipArchive mZipArchive;
 };
 
 } // namespace vnvg::project
