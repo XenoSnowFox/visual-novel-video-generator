@@ -2,12 +2,11 @@
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <sstream>
 #include <string>
 
 #include "cli/commands/project/CreateProjectCommand.hpp"
-#include "project/ProjectManifest.hpp"
-#include "storage/ZipArchive.hpp"
+#include "project/ProjectArchive.hpp"
+#include "project/ProjectName.hpp"
 
 namespace vnvg::cli::commands::project {
 
@@ -35,31 +34,39 @@ CreateProjectCommand::CreateProjectCommand(ProjectCommand *apParentCommand)
 }
 
 int CreateProjectCommand::executeCommand() const {
+
+  //
+  const vnvg::project::ProjectName projectName(
+      this->mProjectName.value_or("Untitled Project"));
+
+  // create the project archive class
   const std::filesystem::path projectPath(this->mFilename.value());
-  storage::ZipArchive projectArchive(projectPath);
+  vnvg::project::ProjectArchive projectArchive(projectPath);
 
-  const storage::ZipArchiveError error = projectArchive.create();
-
-  if (error == storage::ZipArchiveError::ARCHIVE_ALREADY_EXISTS) {
+  // create the file
+  const vnvg::project::ProjectArchiveError createError =
+      projectArchive.create(false);
+  if (createError ==
+      vnvg::project::ProjectArchiveError::ARCHIVE_ALREADY_EXISTS) {
     std::cerr << "Error: file '" << projectPath.string()
               << "' already exists.\n";
     return 1;
   }
-  if (error != storage::ZipArchiveError::NONE) {
+  if (createError != vnvg::project::ProjectArchiveError::NONE) {
     std::cerr << "Error: could not create project file '"
               << projectPath.string() << "'.\n";
     return 1;
   }
 
-  vnvg::project::ProjectManifest projectManifest;
-  projectManifest.setProjectName(this->mProjectName.value());
-  std::ostringstream manifestStream(std::ios::binary);
-  manifestStream << projectManifest;
-  const std::string manifestData = manifestStream.str();
-
-  const storage::ZipArchiveError manifestWriteError =
-      projectArchive.writeEntry("manifest", manifestData);
-  if (manifestWriteError != storage::ZipArchiveError::NONE) {
+  const vnvg::project::ProjectArchiveError transactionError =
+      projectArchive.transaction(
+          [&projectName](
+              vnvg::project::ProjectArchiveTransaction &transaction) {
+            return transaction.set(
+                vnvg::project::ProjectArchiveKey::PROJECT_NAME,
+                projectName.str());
+          });
+  if (transactionError != vnvg::project::ProjectArchiveError::NONE) {
     std::cerr << "Error: could not write the project manifest to '"
               << projectPath.string() << "'.\n";
     return 1;

@@ -4,31 +4,11 @@
 #include <functional>
 #include <memory>
 
-#include "project/ProjectManifest.hpp"
+#include "project/ProjectArchiveError.hpp"
+#include "project/ProjectArchiveTransaction.hpp"
 #include "storage/ZipArchive.hpp"
 
 namespace vnvg::project {
-
-/**
- * @brief Reports the result of a project archive operation.
- */
-enum class ProjectArchiveError {
-  /**
-   * @brief The operation completed successfully.
-   */
-  NONE = 0,
-
-  /**
-   * @brief An unknown or unexpected operation error occurred.
-   */
-  UNKNOWN,
-
-  /**
-   * @brief The project archive file doesn't exist.
-   */
-  FILE_DOES_NOT_EXIST,
-
-};
 
 /**
  * @brief Reads and modifies entries stored inside a project archive file.
@@ -55,21 +35,11 @@ public:
    */
   bool exists() const;
 
-  /**
-   * @brief Reads the project manifest, applies edits via a callback, and saves
-   * it back to the archive.
-   *
-   * Replaces the existing `"manifest"` entry in the archive. Requires the
-   * archive to already exist with a valid `"manifest"` entry.
-   *
-   * @param arCallback Callback invoked with a mutable reference to the parsed
-   * manifest.
-   * @return `ProjectArchiveError::NONE` on success,
-   * `ProjectArchiveError::FILE_DOES_NOT_EXIST` if the archive is missing, or
-   * `ProjectArchiveError::UNKNOWN` on read/write failure.
-   */
-  ProjectArchiveError editProjectManifest(
-      const std::function<void(vnvg::project::ProjectManifest &)> &arCallback);
+  ProjectArchiveError create(bool aOverwriteExisting);
+
+  ProjectArchiveError
+  transaction(std::function<ProjectArchiveError(ProjectArchiveTransaction &)>
+                  aCallback);
 
 private:
   /**

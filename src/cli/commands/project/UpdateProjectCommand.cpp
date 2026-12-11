@@ -6,7 +6,6 @@
 
 #include "cli/commands/project/UpdateProjectCommand.hpp"
 #include "project/ProjectArchive.hpp"
-#include "project/ProjectManifest.hpp"
 
 namespace vnvg::cli::commands::project {
 
@@ -40,13 +39,12 @@ int UpdateProjectCommand::executeCommand() const {
   const std::filesystem::path projectPath(this->mFilename.value());
   vnvg::project::ProjectArchive projectArchive(projectPath);
 
-  const vnvg::project::ProjectArchiveError error =
-      projectArchive.editProjectManifest(
-          [this](vnvg::project::ProjectManifest &arManifest) {
-            if (this->mProjectName) {
-              arManifest.setProjectName(this->mProjectName.value());
-            }
-          });
+  const vnvg::project::ProjectArchiveError error = projectArchive.transaction(
+      [this](vnvg::project::ProjectArchiveTransaction &arTransaction) {
+        return arTransaction.set(
+            vnvg::project::ProjectArchiveKey::PROJECT_NAME,
+            this->mProjectName.value());
+      });
 
   if (error != vnvg::project::ProjectArchiveError::NONE) {
     return 1;

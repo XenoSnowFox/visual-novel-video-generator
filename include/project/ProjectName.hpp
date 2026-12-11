@@ -12,13 +12,13 @@
 namespace vnvg::project {
 
 /**
- * @brief Reports the result of a ZIP archive operation.
+ * @brief Reports the result of a project-name operation.
  */
-enum ProjectNameError {
+enum class ProjectNameError {
   /**
    * @brief The operation completed successfully.
    */
-  NONE = 0,
+  NONE,
 
   /**
    * @brief An unknown or unexpected operation error occurred.
@@ -38,20 +38,19 @@ public:
   /**
    * @brief Constructs a project name using the string-taking constructor.
    *
-   * The argument must be a non-const lvalue. The constructor currently ignores
-   * it, so the returned project name retains its default value.
+   * The text is validated and trimmed by the regular assignment path.
    *
-   * @param arProjectName String passed to the constructor.
-   * @return A project name with the default value.
+   * @param arProjectName String used to initialize the project name.
+   * @return A project name containing the assigned text.
    *
    * @par Example
    * @code{.cpp}
    * std::string value = "My Project";
    * ProjectName projectName = ProjectName::of(value);
-   * // projectName contains "Untitled Project"
+   * // projectName contains "My Project"
    * @endcode
    */
-  static inline ProjectName of(std::string &arProjectName) {
+  static inline ProjectName of(const std::string &arProjectName) {
     return ProjectName(arProjectName);
   }
 
@@ -70,11 +69,7 @@ public:
   /**
    * @brief Accepts an existing string while constructing a project name.
    *
-   * The current implementation retains the default project name and does not
-   * use the supplied string.
-   *
-   * @param arProjectName String accepted by the constructor but not currently
-   * stored.
+   * @param arProjectName String assigned to the project name.
    *
    * @par Example
    * @code{.cpp}
@@ -82,7 +77,9 @@ public:
    * ProjectName projectName(value);
    * @endcode
    */
-  ProjectName(std::string &arProjectName) { this->assign(arProjectName); }
+  ProjectName(const std::string &arProjectName) {
+    this->assign(arProjectName);
+  }
 
   const std::string &str() const { return this->mProjectName; }
 
