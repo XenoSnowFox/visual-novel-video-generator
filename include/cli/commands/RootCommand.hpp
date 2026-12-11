@@ -2,16 +2,16 @@
 
 #include <string>
 
-#include "core/CommandProcessor.hpp"
+#include "cli/CommandProcessor.hpp"
 
-namespace command {
+namespace vnvg::cli::commands {
 
 /**
  * @brief Root command processor for the application.
  *
  * This processor represents the program itself and therefore has no parent.
  */
-class RootCommand : public core::CommandProcessor {
+class RootCommand : public vnvg::cli::CommandProcessor {
 
 public:
   /**
@@ -24,4 +24,4 @@ public:
   RootCommand(std::string aProgramExectableName);
 };
 
-} // namespace command
+} // namespace vnvg::cli::commands
